@@ -19,9 +19,10 @@ BEGIN
     JOIN room_types rt ON rt.room_type_id = rm.room_type_id
   WHERE r.reservation_id = p_reservation_id;
 
-  SELECT NVL(SUM(rs.price * rs.quantity), 0)
+  SELECT NVL(SUM(s.price * rs.quantity), 0)
   INTO v_services
   FROM reservation_services rs
+    JOIN services s ON s.service_id = rs.service_id
   WHERE rs.reservation_id = p_reservation_id;
 
   RETURN v_room_cost + v_services;
