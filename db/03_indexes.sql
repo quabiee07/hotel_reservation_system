@@ -13,7 +13,3 @@ CREATE INDEX idx_res_guest
 
 CREATE INDEX idx_res_room_status
     ON reservations (room_id, status);
-
-
-
-
