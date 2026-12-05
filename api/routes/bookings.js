@@ -18,6 +18,10 @@ function confirmationCode() {
   return `HTL-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
 }
 
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 // POST /api/bookings
 // Booking, capacity, past-date and overlap rules are enforced by sp_book_reservation.
 router.post("/", async (req, res, next) => {
@@ -66,6 +70,80 @@ router.post("/", async (req, res, next) => {
       reservationId: result.outBinds.reservation_id,
       confirmationCode: code,
     });
+  } catch (err) {
+    if (conn) await conn.rollback();
+    next(err);
+  } finally {
+    if (conn) await conn.close();
+  }
+});
+
+// GET /api/bookings/arrivals?asOf=YYYY-MM-DD
+// Lists BOOKED reservations due on or before asOf.
+router.get("/arrivals", async (req, res, next) => {
+  let conn;
+  const asOf = typeof req.query.asOf === "string" && req.query.asOf ? req.query.asOf : today();
+
+  try {
+    if (!isValidDate(asOf)) {
+      return res.status(400).json({ error: "asOf must be a valid date (YYYY-MM-DD)" });
+    }
+
+    conn = await getConnection();
+    const result = await conn.execute(
+      `SELECT r.reservation_id, r.confirmation_code,
+              g.first_name || ' ' || g.last_name AS guest_name,
+              rm.room_number, rm.status AS room_status,
+              r.check_in_date, r.check_out_date, r.status
+         FROM reservations r
+         JOIN guests g ON g.guest_id = r.guest_id
+         JOIN rooms rm ON rm.room_id = r.room_id
+        WHERE r.status = 'BOOKED'
+          AND TRUNC(r.check_in_date) <= TO_DATE(:as_of, 'YYYY-MM-DD')
+        ORDER BY r.check_in_date, r.reservation_id`,
+      { as_of: asOf },
+      { outFormat: oracledb.OUT_FORMAT_OBJECT }
+    );
+
+    res.json({
+      asOf,
+      count: result.rows.length,
+      arrivals: result.rows.map((row) => ({
+        reservationId: row.RESERVATION_ID,
+        confirmationCode: row.CONFIRMATION_CODE,
+        guestName: row.GUEST_NAME,
+        roomNumber: row.ROOM_NUMBER,
+        roomStatus: row.ROOM_STATUS,
+        checkInDate: row.CHECK_IN_DATE,
+        checkOutDate: row.CHECK_OUT_DATE,
+        status: row.STATUS,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  } finally {
+    if (conn) await conn.close();
+  }
+});
+
+// POST /api/bookings/:id/check-in
+// Check-in rules are enforced by sp_check_in_reservation.
+router.post("/:id/check-in", async (req, res, next) => {
+  let conn;
+  try {
+    const reservationId = Number(req.params.id);
+    if (!Number.isInteger(reservationId) || reservationId <= 0) {
+      return res.status(400).json({ error: "Invalid reservation id" });
+    }
+
+    conn = await getConnection();
+    await conn.execute(
+      `BEGIN sp_check_in_reservation(:reservation_id); END;`,
+      { reservation_id: reservationId }
+    );
+    await conn.commit();
+
+    res.json({ ok: true, reservationId, status: "CHECKED_IN" });
   } catch (err) {
     if (conn) await conn.rollback();
     next(err);

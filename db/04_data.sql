@@ -157,6 +157,16 @@ INSERT INTO reservations (
     0, TRUNC(SYSDATE) - 1
 );
 
+INSERT INTO reservations (
+    reservation_id, confirmation_code, guest_id, room_id,
+    check_in_date, check_out_date, adults, children, status,
+    total_amount, created_at
+) VALUES (
+    7, 'HTL-SEED-007', 6, 7,
+    TRUNC(SYSDATE), TRUNC(SYSDATE) + 3, 1, 0, 'BOOKED',
+    0, TRUNC(SYSDATE) - 6
+);
+
 UPDATE reservations SET status = 'CHECKED_IN' WHERE reservation_id = 1;
 UPDATE reservations SET status = 'CHECKED_OUT' WHERE reservation_id = 4;
 UPDATE reservations SET status = 'CANCELLED' WHERE reservation_id = 5;

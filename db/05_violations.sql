@@ -355,4 +355,68 @@ EXCEPTION
 END;
 /
 
+DECLARE
+BEGIN
+    sp_check_in_reservation(999999);
+    DBMS_OUTPUT.PUT_LINE('FAIL 23 check-in accepted a missing reservation.');
+    ROLLBACK;
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('PASS 23 check-in missing reservation: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
+DECLARE
+BEGIN
+    sp_check_in_reservation(1);
+    DBMS_OUTPUT.PUT_LINE('FAIL 24 check-in accepted an already checked-in reservation.');
+    ROLLBACK;
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('PASS 24 check-in non-booked reservation: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
+DECLARE
+BEGIN
+    sp_check_in_reservation(2);
+    DBMS_OUTPUT.PUT_LINE('FAIL 25 check-in accepted a future arrival.');
+    ROLLBACK;
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('PASS 25 check-in future arrival: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
+DECLARE
+BEGIN
+    UPDATE reservations SET status = 'BOOKED' WHERE reservation_id = 7;
+    UPDATE rooms SET status = 'MAINTENANCE' WHERE room_id = 7;
+    sp_check_in_reservation(7);
+    DBMS_OUTPUT.PUT_LINE('FAIL 26 check-in accepted a maintenance room.');
+    ROLLBACK;
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('PASS 26 check-in maintenance room: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
+DECLARE
+BEGIN
+    UPDATE reservations SET status = 'BOOKED' WHERE reservation_id = 7;
+    UPDATE rooms SET status = 'OCCUPIED' WHERE room_id = 7;
+    sp_check_in_reservation(7);
+    DBMS_OUTPUT.PUT_LINE('FAIL 27 check-in accepted an occupied room.');
+    ROLLBACK;
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('PASS 27 check-in occupied room: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
 PROMPT Violation tests complete. PASS lines are expected.

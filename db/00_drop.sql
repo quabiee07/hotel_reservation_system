@@ -16,6 +16,7 @@ DROP PACKAGE pkg_hotel;
 -- Standalone procedures and functions
 DROP PROCEDURE sp_book_reservation;
 DROP PROCEDURE sp_process_checkouts;
+DROP PROCEDURE sp_check_in_reservation;
 DROP FUNCTION  fn_room_available;
 DROP FUNCTION  fn_reservation_total;
 

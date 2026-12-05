@@ -5,6 +5,7 @@ import Icon from "./Icons.jsx";
 const links = [
   { to: "/availability", label: "Availability", icon: "calendar" },
   { to: "/bookings/new", label: "New booking", icon: "plus" },
+  { to: "/arrivals", label: "Arrivals", icon: "key" },
   { to: "/guests", label: "Guests", icon: "users" },
   { to: "/checkout", label: "Checkout", icon: "logout" },
   { to: "/audit", label: "Audit log", icon: "list" },

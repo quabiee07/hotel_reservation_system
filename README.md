@@ -20,19 +20,20 @@ Compile the scripts in `db/` against your PDB using SQL Developer **Run Script**
 6. `31_fn_reservation_total.sql`
 7. `20_sp_process_checkouts.sql`
 8. `21_sp_book_reservation.sql`
-9. `40_pkg_hotel.sql`
-10. `11_trg_overlap.sql`
-11. `04_data.sql` — seed data
-12. `05_violations.sql` — optional expected-failure tests
+9. `22_sp_check_in.sql`
+10. `40_pkg_hotel.sql`
+11. `11_trg_overlap.sql`
+12. `04_data.sql` — seed data
+13. `05_violations.sql` — optional expected-failure tests
 
 `00_drop.sql` resets the schema when you need to start over. Run the database triggers, functions, procedures and package before `04_data.sql` or `05_violations.sql`; numeric filename order alone is not the compile order because the seed/test scripts are numbered early for readability.
 
-`db/04_data.sql` seeds room types, rooms, guests, services, reservations, reservation services, payments, housekeeping history and audit rows. `db/05_violations.sql` demonstrates expected failures and rolls back every test.
+`db/04_data.sql` seeds room types, rooms, guests, services, reservations, reservation services, payments, housekeeping history and audit rows. It includes a due arrival for the check-in screen. `db/05_violations.sql` demonstrates expected failures and rolls back every test.
 
 The API expects these objects to exist:
 
 - `pkg_hotel` (spec + body)
-- `sp_book_reservation`, `sp_process_checkouts`
+- `sp_book_reservation`, `sp_process_checkouts`, `sp_check_in_reservation`
 - `fn_room_available`, `fn_reservation_total`
 - triggers: `trg_reservations_audit`, `trg_room_overlap`
 
@@ -67,7 +68,9 @@ The UI checks `/api/health`; if Oracle is unreachable it shows a banner but stil
 | `/api/health` | GET | `SELECT 1 FROM dual` |
 | `/api/availability` | GET | `pkg_hotel.get_available_rooms(...)` + room metadata |
 | `/api/bookings` | POST | `sp_book_reservation(...)` |
+| `/api/bookings/arrivals` | GET | due `BOOKED` reservations |
 | `/api/bookings/:id` | DELETE | `pkg_hotel.cancel_reservation(...)` |
+| `/api/bookings/:id/check-in` | POST | `sp_check_in_reservation(...)` |
 | `/api/guests` | GET | guest lookup query |
 | `/api/guests/:id` | GET | guest + reservations with `fn_reservation_total` |
 | `/api/checkout` | POST | `sp_process_checkouts(...)` / `pkg_hotel.process_checkouts` |

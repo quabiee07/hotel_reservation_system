@@ -31,6 +31,9 @@ export const api = {
   },
   createBooking: (payload) =>
     request("/bookings", { method: "POST", body: JSON.stringify(payload) }),
+  getArrivals: (asOf) =>
+    request(`/bookings/arrivals${asOf ? `?asOf=${encodeURIComponent(asOf)}` : ""}`),
+  checkInBooking: (id) => request(`/bookings/${id}/check-in`, { method: "POST" }),
   cancelBooking: (id) => request(`/bookings/${id}`, { method: "DELETE" }),
   listGuests: (q = "") => request(`/guests?q=${encodeURIComponent(q)}`),
   getGuest: (id) => request(`/guests/${id}`),

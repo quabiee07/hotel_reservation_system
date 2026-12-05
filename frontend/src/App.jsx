@@ -5,6 +5,7 @@ import Icon from "./components/Icons.jsx";
 import { api } from "./api.js";
 import Availability from "./pages/Availability.jsx";
 import NewBooking from "./pages/NewBooking.jsx";
+import Arrivals from "./pages/Arrivals.jsx";
 import GuestProfile from "./pages/GuestProfile.jsx";
 import Checkout from "./pages/Checkout.jsx";
 import AuditLog from "./pages/AuditLog.jsx";
@@ -59,6 +60,7 @@ export default function App() {
               <Route path="/" element={<Navigate to="/availability" replace />} />
               <Route path="/availability" element={<Availability />} />
               <Route path="/bookings/new" element={<NewBooking />} />
+              <Route path="/arrivals" element={<Arrivals />} />
               <Route path="/guests" element={<GuestProfile />} />
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/audit" element={<AuditLog />} />
