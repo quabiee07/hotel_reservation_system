@@ -61,6 +61,44 @@ npm run dev            # http://localhost:5173 (proxies /api to :4000)
 
 The UI checks `/api/health`; if Oracle is unreachable it shows a banner but still renders.
 
+## Deploying to Vercel
+
+The API and frontend deploy as two separate Vercel projects.
+
+### Live deployments
+
+- Frontend: https://hotel-reservation-ui-six.vercel.app
+- API: https://hotel-reservation-api-sand.vercel.app
+- API health: https://hotel-reservation-api-sand.vercel.app/api/health
+
+Deployment protection is disabled so both deployments are publicly reachable.
+
+### API project
+```bash
+cd api
+vercel link --yes --project hotel-reservation-api
+vercel env add DB_USER production
+vercel env add DB_PASSWORD production
+vercel env add DB_CONNECT production
+vercel env add DB_DISABLED production       # false
+vercel env add DB_POOL_MIN production       # 0
+vercel env add DB_POOL_MAX production       # 2
+vercel env add DB_POOL_INCREMENT production # 1
+vercel --prod
+```
+
+Do not set `PORT`; Vercel provides it. The Express app is deployed as one function, and `GET /api/health` should report `{"ok":true,"db":"connected"}`.
+
+### Frontend project
+```bash
+cd frontend
+vercel link --yes --project hotel-reservation-ui
+vercel env add VITE_API_BASE production     # https://hotel-reservation-api-sand.vercel.app/api
+vercel --prod
+```
+
+`frontend/vercel.json` rewrites SPA routes to `index.html`. The frontend calls the API directly, so `VITE_API_BASE` must include the `/api` suffix.
+
 ## API ↔ PL/SQL mapping
 
 | Endpoint | Method | PL/SQL target |
