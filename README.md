@@ -4,23 +4,52 @@ Oracle/PLSQL-backed hotel reservation system (one property). Core booking rules,
 
 ## Structure
 
-- `db/` — Oracle DDL/scripts (tables, sequences, indexes, triggers, etc.)
-- `api/` — Express API draft wired to planned `pkg_hotel` procedures/functions
+- `db/` — Oracle DDL/scripts (tables, sequences, indexes, triggers, procedures, functions, `pkg_hotel`)
+- `api/` — Express API calling the Oracle package/procedures
 - `frontend/` — React (Vite) front-desk UI
 
-## Current status
+## Prerequisites
 
-UI and API scaffolding are in place. **Database is not connected yet** and no DB actions are performed. API routes return `501 Not Implemented` with the expected PL/SQL call/payload until the Oracle pool and package/procedures are ready.
+Compile the scripts in `db/` against your PDB using SQL Developer **Run Script** (F5) in this order:
+
+1. `01_tables.sql`
+2. `02_sequences.sql`
+3. `03_indexes.sql`
+4. `10_trg_audit.sql`
+5. `30_fn_room_available.sql`
+6. `31_fn_reservation_total.sql`
+7. `20_sp_process_checkouts.sql`
+8. `21_sp_book_reservation.sql`
+9. `40_pkg_hotel.sql`
+10. `11_trg_overlap.sql`
+11. `04_data.sql` — seed data
+12. `05_violations.sql` — optional expected-failure tests
+
+`00_drop.sql` resets the schema when you need to start over. Run the database triggers, functions, procedures and package before `04_data.sql` or `05_violations.sql`; numeric filename order alone is not the compile order because the seed/test scripts are numbered early for readability.
+
+`db/04_data.sql` seeds room types, rooms, guests, services, reservations, reservation services, payments, housekeeping history and audit rows. `db/05_violations.sql` demonstrates expected failures and rolls back every test.
+
+The API expects these objects to exist:
+
+- `pkg_hotel` (spec + body)
+- `sp_book_reservation`, `sp_process_checkouts`
+- `fn_room_available`, `fn_reservation_total`
+- triggers: `trg_reservations_audit`, `trg_room_overlap`
 
 ## Running locally
 
 ### API
 ```bash
 cd api
-cp .env.example .env   # DB_DISABLED=true by default
+cp .env.example .env
+# edit .env: DB_USER, DB_PASSWORD, DB_CONNECT=oracle1.centennialcollege.ca:1521/ORACLE1PDB1
 npm install
 npm run dev            # http://localhost:4000
 ```
+
+`.env` flags:
+- `DB_DISABLED=false` to enable live Oracle access (`true` disables the pool).
+- `DB_CONNECT` uses the service name: `oracle1.centennialcollege.ca:1521/ORACLE1PDB1`.
 
 ### Frontend
 ```bash
@@ -29,16 +58,29 @@ npm install
 npm run dev            # http://localhost:5173 (proxies /api to :4000)
 ```
 
-## Planned API ↔ PL/SQL mapping
+The UI checks `/api/health`; if Oracle is unreachable it shows a banner but still renders.
+
+## API ↔ PL/SQL mapping
 
 | Endpoint | Method | PL/SQL target |
 |---|---|---|
-| `/api/availability` | GET | `pkg_hotel.get_available_rooms(...)` |
-| `/api/bookings` | POST | `pkg_hotel.book_reservation(...)` |
-| `/api/bookings/:id` | DELETE | cancel procedure (TBD) |
+| `/api/health` | GET | `SELECT 1 FROM dual` |
+| `/api/availability` | GET | `pkg_hotel.get_available_rooms(...)` + room metadata |
+| `/api/bookings` | POST | `sp_book_reservation(...)` |
+| `/api/bookings/:id` | DELETE | `pkg_hotel.cancel_reservation(...)` |
 | `/api/guests` | GET | guest lookup query |
-| `/api/guests/:id` | GET | guest profile + `fn_reservation_total` |
-| `/api/checkout` | POST | `pkg_hotel.process_checkouts(...)` |
+| `/api/guests/:id` | GET | guest + reservations with `fn_reservation_total` |
+| `/api/checkout` | POST | `sp_process_checkouts(...)` / `pkg_hotel.process_checkouts` |
 | `/api/audit` | GET | `audit_log` read |
 
-To enable DB: set `DB_DISABLED=false` and provide `DB_*` credentials in `api/.env`, then implement the TODO blocks in `api/routes/*` and `api/db.js` as needed.
+### Request shapes
+
+```jsonc
+// POST /api/bookings
+{ "guestId": 1, "roomId": 12, "checkIn": "2026-05-01", "checkOut": "2026-05-04", "adults": 2, "children": 0 }
+
+// POST /api/checkout  — batch; processes CHECKED_IN due by asOf
+{ "asOf": "2026-05-04" }
+```
+
+Oracle application errors (`ORA-200xx`) and constraint violations are returned as `400` with a readable message. A down/disabled database returns `503`.

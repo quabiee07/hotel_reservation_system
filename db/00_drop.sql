@@ -8,7 +8,7 @@ SELECT USER AS connected_as, SYSDATE AS run_on FROM dual;
 
 -- Triggers
 DROP TRIGGER trg_reservations_audit;
-DROP TRIGGER trg_room_status_log;
+DROP TRIGGER trg_room_overlap;
 
 -- Package
 DROP PACKAGE pkg_hotel;

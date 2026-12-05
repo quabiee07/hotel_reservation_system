@@ -34,6 +34,8 @@ export const api = {
   cancelBooking: (id) => request(`/bookings/${id}`, { method: "DELETE" }),
   listGuests: (q = "") => request(`/guests?q=${encodeURIComponent(q)}`),
   getGuest: (id) => request(`/guests/${id}`),
+  listRooms: (q = "") => request(`/rooms?q=${encodeURIComponent(q)}`),
+  getCheckoutDue: (asOf) => request(`/checkout/due?asOf=${encodeURIComponent(asOf)}`),
   checkout: (payload) =>
     request("/checkout", { method: "POST", body: JSON.stringify(payload) }),
   getAudit: (params = {}) => {
@@ -44,17 +46,43 @@ export const api = {
   },
 };
 
-export function formatDate(value) {
-  if (!value) return "—";
+export function localDate(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function nightsBetween(checkIn, checkOut) {
+  if (!checkIn || !checkOut) return 0;
+  const start = new Date(`${checkIn}T00:00:00`);
+  const end = new Date(`${checkOut}T00:00:00`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 0;
+  const nights = Math.round((end - start) / 86400000);
+  return nights > 0 ? nights : 0;
+}
+
+function toDate(value) {
+  if (!value) return null;
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return String(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export function formatDate(value) {
+  const d = toDate(value);
+  if (!d) return value ? String(value) : "—";
   return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 export function formatDateTime(value) {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return String(value);
+  const d = toDate(value);
+  if (!d) return value ? String(value) : "—";
   return d.toLocaleString(undefined, {
     year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
   });

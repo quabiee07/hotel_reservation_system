@@ -1,50 +1,41 @@
-export default function Table({ columns, rows, empty = "No records found.", rowKey }) {
+import Icon from "./Icons.jsx";
+
+export default function Table({ columns, rows, empty = "No records found.", rowKey, emptyIcon = "search" }) {
+  const hasRows = Array.isArray(rows) && rows.length > 0;
+
   return (
-    <div style={{ overflowX: "auto" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+    <div className="table-wrap">
+      <table className="table">
         <thead>
           <tr>
-            {columns.map((c) => (
-              <th
-                key={c.key || c.header}
-                style={{
-                  textAlign: c.align || "left",
-                  fontSize: 11,
-                  fontWeight: 600,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                  color: "var(--muted)",
-                  padding: "10px 12px",
-                  borderBottom: "1px solid var(--border)",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {c.header}
+            {columns.map((column) => (
+              <th key={column.key || column.header} className={column.align === "right" ? "table-num" : undefined}>
+                {column.header}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {!rows || rows.length === 0 ? (
+          {!hasRows ? (
             <tr>
-              <td colSpan={columns.length} className="empty">
-                {empty}
+              <td colSpan={columns.length} className="table-empty">
+                <div className="empty-state">
+                  <div className="empty-state-icon">
+                    <Icon name={emptyIcon} size={20} />
+                  </div>
+                  <div className="empty-state-title">{empty}</div>
+                </div>
               </td>
             </tr>
           ) : (
-            rows.map((row, idx) => (
-              <tr key={rowKey ? rowKey(row) : row.id ?? row.ID ?? idx}>
-                {columns.map((c) => (
+            rows.map((row, index) => (
+              <tr key={rowKey ? rowKey(row) : row.id ?? row.ID ?? index}>
+                {columns.map((column) => (
                   <td
-                    key={c.key || c.header}
-                    style={{
-                      padding: "10px 12px",
-                      borderBottom: "1px solid var(--border)",
-                      textAlign: c.align || "left",
-                      verticalAlign: "top",
-                    }}
+                    key={column.key || column.header}
+                    className={[column.align === "right" ? "table-num" : "", column.className || ""].filter(Boolean).join(" ") || undefined}
                   >
-                    {typeof c.render === "function" ? c.render(row) : row[c.key]}
+                    {typeof column.render === "function" ? column.render(row) : row[column.key]}
                   </td>
                 ))}
               </tr>
