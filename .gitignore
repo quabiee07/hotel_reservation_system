@@ -11,3 +11,4 @@ pnpm-debug.log*
 .oracle/
 
 .vercel/
+.vercel
