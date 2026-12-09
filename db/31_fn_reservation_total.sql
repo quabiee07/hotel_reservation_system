@@ -5,7 +5,7 @@
 SET SERVEROUTPUT ON;
 SELECT USER AS connected_as, SYSDATE AS run_on FROM dual;
 
-CREATE FUNCTION fn_reservation_total
+CREATE OR REPLACE FUNCTION fn_reservation_total
   (p_reservation_id IN reservations.reservation_id%TYPE)
   RETURN NUMBER
 IS 

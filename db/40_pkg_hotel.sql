@@ -7,7 +7,7 @@ SELECT USER AS connected_as, SYSDATE AS run_on FROM dual;
 
 -- SPEC
 
-CREATE PACKAGE pkg_hotel AS
+CREATE OR REPLACE PACKAGE pkg_hotel AS
 
   c_tax_rate CONSTANT NUMBER := 0.13;
 
@@ -48,7 +48,7 @@ END pkg_hotel;
 
 -- BODY
 
-CREATE PACKAGE BODY pkg_hotel AS
+CREATE OR REPLACE PACKAGE BODY pkg_hotel AS
 
   v_call_count PLS_INTEGER := 0;
 

@@ -5,7 +5,7 @@
 SET SERVEROUTPUT ON;
 SELECT USER AS connected_as, SYSDATE AS run_on FROM dual;
 
-CREATE FUNCTION fn_room_available
+CREATE OR REPLACE FUNCTION fn_room_available
   (p_room_id IN rooms.room_id%TYPE,
   p_in IN reservations.check_in_date%TYPE,
   p_out IN reservations.check_out_date%TYPE,
